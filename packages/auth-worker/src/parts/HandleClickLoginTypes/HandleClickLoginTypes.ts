@@ -13,9 +13,9 @@ export interface LoginResult {
   readonly authCodeVerifier?: string
   readonly authErrorMessage: string
   readonly authRefreshToken?: string
-  readonly userName?: string
+  readonly userName?: string | undefined
   readonly userState: 'loggedOut' | 'loggingIn' | 'loggedIn'
-  readonly userSubscriptionPlan?: string
-  readonly userSubscriptionStatus?: string
-  readonly userUsedTokens?: number
+  readonly userSubscriptionPlan?: string | undefined
+  readonly userSubscriptionStatus?: string | undefined
+  readonly userUsedTokens?: number | undefined
 }

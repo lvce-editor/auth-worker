@@ -18,11 +18,11 @@ const openAuthDatabase = (): Promise<IDBDatabase> => {
   })
 }
 
-const readFromNewConnection = async (key: string): Promise<unknown> => {
+const readRoundTripFromNewConnection = async (): Promise<unknown> => {
   const database = await openAuthDatabase()
   try {
     return await new Promise((resolve, reject) => {
-      const request = database.transaction('auth', 'readonly').objectStore('auth').get(key)
+      const request = database.transaction('auth', 'readonly').objectStore('auth').get('roundTrip')
       request.addEventListener('success', () => resolve(request.result))
       request.addEventListener('error', () => reject(request.error))
     })
@@ -76,9 +76,9 @@ test('reads values from the existing auth database', async () => {
 
 test('writes and deletes values that persist for a newly opened connection', async () => {
   await setPersistentAuthValue('roundTrip', 'stored-value')
-  await expect(readFromNewConnection('roundTrip')).resolves.toBe('stored-value')
+  await expect(readRoundTripFromNewConnection()).resolves.toBe('stored-value')
   await clearPersistentAuthValue('roundTrip')
-  await expect(readFromNewConnection('roundTrip')).resolves.toBeUndefined()
+  await expect(readRoundTripFromNewConnection()).resolves.toBeUndefined()
 })
 
 test('rejects when a write transaction aborts', async () => {
@@ -88,7 +88,6 @@ test('rejects when a write transaction aborts', async () => {
     configurable: true,
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
     value: function (this: IDBDatabase, ...args: Parameters<IDBDatabase['transaction']>) {
-      // eslint-disable-next-line unicorn/no-this-outside-of-class
       const transaction = originalTransaction.apply(this, args)
       queueMicrotask(() => transaction.abort())
       return transaction
