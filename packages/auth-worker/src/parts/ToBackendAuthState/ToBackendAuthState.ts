@@ -20,5 +20,5 @@ export const toBackendAuthState = (value: BackendAuthResponse): LoginResult => {
     userSubscriptionPlan: getString(value.subscriptionPlan),
     userSubscriptionStatus: getString(value.subscriptionStatus),
     userUsedTokens: getNumber(value.usedTokens),
-  } as any
+  }
 }

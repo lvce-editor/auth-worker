@@ -63,7 +63,7 @@ const getInteractiveLoginResult = async (
       })
     }
     await OpenerWorker.invoke('Open.openUrl', selectAccount ? getAccountLoginUrl(backendUrl, loginUrl) : loginUrl, platform, authUseRedirect)
-    if (transportPlatform !== PlatformType.Electron && authUseRedirect) {
+    if (authUseRedirect && transportPlatform !== PlatformType.Electron) {
       return signingInState
     }
     const authState =
