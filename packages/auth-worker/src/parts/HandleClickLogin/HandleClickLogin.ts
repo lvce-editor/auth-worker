@@ -80,7 +80,7 @@ const getInteractiveLoginResult = async (
   } finally {
     if (nativeAuth) {
       try {
-        await AuthProcess.invoke('OAuthServer.dispose', String(uid))
+        await AuthProcess.disposeOauthServer(String(uid))
       } finally {
         state.nativeLoginCount--
         if (state.nativeLoginCount === 0) {
