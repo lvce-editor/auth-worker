@@ -1,10 +1,12 @@
 {
   "compilerOptions": {
+    "noFallthroughCasesInSwitch": true,
+    "libReplacement": false,
     "target": "esnext",
-    "lib": ["esnext", "WebWorker"],
+    "lib": ["esnext", "dom"],
     "checkJs": true,
     "module": "nodenext",
-    "types": [],
+    "types": ["node"],
     "moduleResolution": "nodenext",
     "rootDir": ".",
     "allowJs": true,
@@ -21,5 +23,5 @@
     "noUncheckedSideEffectImports": true,
     "noUnusedParameters": true
   },
-  "include": ["src", "test"]
+  "include": ["fixtures", "test"]
 }
