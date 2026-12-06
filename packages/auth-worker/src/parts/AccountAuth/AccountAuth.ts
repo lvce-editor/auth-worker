@@ -44,6 +44,18 @@ const getCurrentState = async (backendUrl: string, authErrorMessage = ''): Promi
   return account ? { ...account.session, authErrorMessage } : getLoggedOutBackendAuthState(authErrorMessage)
 }
 
+// Windows share the stored refresh token but run separate auth workers. The
+// backend rotates refresh tokens and revokes the whole login when a rotated one
+// is reused, so refreshes must not overlap across windows either.
+const withRefreshLock = async (name: string, operation: () => Promise<void>): Promise<void> => {
+  const locks = (globalThis as { readonly navigator?: { readonly locks?: LockManager } }).navigator?.locks
+  if (!locks) {
+    await operation()
+    return
+  }
+  await locks.request(name, operation)
+}
+
 const refresh = async (account: AccountSession): Promise<void> => {
   const { backendUrl, session } = account
   if (!session.authClientId || !session.authRefreshToken) {
@@ -57,7 +69,13 @@ const refresh = async (account: AccountSession): Promise<void> => {
   if (pending) {
     return pending
   }
-  const operation = (async (): Promise<void> => {
+  const operation = withRefreshLock(`lvce-auth-refresh:${account.id}`, async (): Promise<void> => {
+    const registry = await accounts.read()
+    const latest = registry.accounts.find((item) => item.id === account.id)
+    if (latest?.session.authRefreshToken !== session.authRefreshToken) {
+      // Another window already rotated (or removed) this refresh token.
+      return
+    }
     const tokens = await refreshOidcTokens(backendUrl, session.authClientId!, session.authRefreshToken!)
     const authAccessTokenExpiresAt = getAccessTokenExpiresAt(tokens.expiresIn)
     const { authAccessTokenExpiresAt: _previousExpiry, ...previousSession } = session
@@ -67,7 +85,7 @@ const refresh = async (account: AccountSession): Promise<void> => {
       ...(authAccessTokenExpiresAt && { authAccessTokenExpiresAt }),
       authRefreshToken: tokens.refreshToken,
     })
-  })()
+  })
   refreshes.set(key, operation)
   try {
     await operation

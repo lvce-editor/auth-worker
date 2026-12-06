@@ -194,3 +194,56 @@ test('in-flight refresh returns the selected identity and deduplicates overlappi
     fetchMock.mockRestore()
   }
 })
+
+test('does not reuse a refresh token that another window rotated while waiting for the refresh lock', async () => {
+  using mockRendererWorkerRpc = RendererWorker.registerMockRpc({
+    'Layout.getBackendUrl'(): string {
+      return backendUrl
+    },
+  })
+  expect(mockRendererWorkerRpc).toBeDefined()
+  setAuthPlatform(PlatformType.Web)
+  const account = (accessToken: string, refreshToken: string, authAccessTokenExpiresAt: number): Record<string, unknown> => ({
+    backendUrl,
+    id: `${backendUrl}/A`,
+    profile: { displayName: 'User A', email: '', id: 'A', provider: 'LVCE Editor' },
+    session: {
+      authAccessToken: accessToken,
+      authAccessTokenExpiresAt,
+      authClientId: 'client',
+      authErrorMessage: '',
+      authRefreshToken: refreshToken,
+      userState: 'loggedIn',
+    },
+  })
+  await setPersistentAuthValue(
+    'accountSessions',
+    JSON.stringify({ accounts: [account('expired-access', 'refresh-1', 1)], activeId: `${backendUrl}/A`, revision: 0 }),
+  )
+  const lockNames: string[] = []
+  const locks = {
+    async request(name: string, callback: () => Promise<void>): Promise<void> {
+      lockNames.push(name)
+      // The other window held the lock and stored its rotated tokens first.
+      const rotated = account('other-window-access', 'refresh-2', Date.now() + 3_600_000)
+      const registry = JSON.stringify({ accounts: [rotated], activeId: `${backendUrl}/A`, revision: 0 })
+      await setPersistentAuthValue('accountSessions', registry)
+      return callback()
+    },
+  }
+  const navigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  expect(navigatorDescriptor).toBeDefined()
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks } })
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(async (): Promise<Response> => {
+    throw new Error('the rotated refresh token must not be reused')
+  })
+  try {
+    await expect(AccountAuth.getAccessToken({ refresh: 'if-needed' })).resolves.toBe('other-window-access')
+    expect(lockNames).toEqual([`lvce-auth-refresh:${backendUrl}/A`])
+    expect(fetchMock).not.toHaveBeenCalled()
+  } finally {
+    fetchMock.mockRestore()
+    Object.defineProperty(globalThis, 'navigator', navigatorDescriptor!)
+    await clearPersistentAuthValue('accountSessions')
+  }
+})
