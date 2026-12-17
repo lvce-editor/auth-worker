@@ -73,7 +73,7 @@ const getInteractiveLoginResult = async (
     if (transportPlatform !== PlatformType.Electron) {
       await clearPendingOidcAuthState()
     }
-    return persistResult({
+    return await persistResult({
       ...authState,
       authClientId: clientId,
     })

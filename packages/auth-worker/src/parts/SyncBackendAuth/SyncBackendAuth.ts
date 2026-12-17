@@ -22,11 +22,11 @@ export const syncBackendAuth = async (backendUrl: string): Promise<LoginResult> 
   try {
     const completedBrowserLogin = await completeBrowserOidcLogin(backendUrl)
     if (completedBrowserLogin) {
-      return persistLoginResult(completedBrowserLogin)
+      return await persistLoginResult(completedBrowserLogin)
     }
     const restoredOidcAuth = await restoreOidcAuth(backendUrl)
     if (restoredOidcAuth) {
-      return persistLoginResult(restoredOidcAuth)
+      return await persistLoginResult(restoredOidcAuth)
     }
     if (MockBackendAuth.hasPendingMockRefreshResponse()) {
       const mockResponse = await MockBackendAuth.consumeNextRefreshResponse()
@@ -54,7 +54,7 @@ export const syncBackendAuth = async (backendUrl: string): Promise<LoginResult> 
     if (!parsed.authAccessToken) {
       return getLoggedOutBackendAuthState()
     }
-    return persistLoginResult(parsed)
+    return await persistLoginResult(parsed)
   } catch (error) {
     const authErrorMessage = error instanceof Error && error.message ? error.message : 'Backend authentication failed.'
     return getLoggedOutBackendAuthState(authErrorMessage)

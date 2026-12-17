@@ -94,7 +94,7 @@ test('rejects when a write transaction aborts', async () => {
     },
   })
   try {
-    await expect(setPersistentAuthValue('transactionFailure', 'value')).rejects.toThrow()
+    await expect(setPersistentAuthValue('transactionFailure', 'value')).rejects.toThrow('aborted')
   } finally {
     if (originalDescriptor) {
       Object.defineProperty(IDBDatabase.prototype, 'transaction', originalDescriptor)

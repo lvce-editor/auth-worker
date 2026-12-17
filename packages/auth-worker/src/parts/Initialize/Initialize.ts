@@ -33,11 +33,11 @@ export const initialize = async (options: InitializeOptions | number): Promise<L
     if (backendUrl) {
       const completedBrowserLogin = await completeBrowserOidcLogin(backendUrl)
       if (completedBrowserLogin) {
-        return persistLoginResult(completedBrowserLogin)
+        return await persistLoginResult(completedBrowserLogin)
       }
       const restoredOidcAuth = await restoreOidcAuth(backendUrl)
       if (restoredOidcAuth) {
-        return persistLoginResult(restoredOidcAuth)
+        return await persistLoginResult(restoredOidcAuth)
       }
     }
     const persistedAuthSession = await getPersistedAuthSession()
