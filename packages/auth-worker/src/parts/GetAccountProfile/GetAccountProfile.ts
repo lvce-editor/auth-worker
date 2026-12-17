@@ -7,7 +7,7 @@ export const getAccountProfile = async (backendUrl: string, accessToken: string,
   if (!response.ok) {
     throw new Error('Unable to load the signed in account.')
   }
-  const value = (await response.json()) as Partial<AccountProfile>
+  const value = (await response.json()) as Partial<AccountProfile> | null
   if (!value || typeof value.id !== 'string' || !value.id) {
     throw new Error('The backend did not return an account identity.')
   }

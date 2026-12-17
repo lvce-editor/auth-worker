@@ -6,8 +6,10 @@ export const getCurrentHref = async (): Promise<string> => {
   } catch {
     // ignore
   }
-  if (!globalThis.location || typeof globalThis.location.href !== 'string' || !globalThis.location.href) {
+  // location is missing outside browser and worker contexts, for example in Node.js
+  const location = globalThis.location as WorkerLocation | undefined
+  if (!location || typeof location.href !== 'string' || !location.href) {
     return ''
   }
-  return globalThis.location.href
+  return location.href
 }

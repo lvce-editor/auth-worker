@@ -206,7 +206,7 @@ export const getAccessToken = async (options: { readonly refresh?: 'if-needed' |
   if (current?.id !== account.id) {
     return getAccessToken(options)
   }
-  return current?.session.authAccessToken || ''
+  return current.session.authAccessToken || ''
 }
 
 export const initialize = async (options: { readonly backendUrl?: string; readonly platform?: number } = {}): Promise<LoginResult> => {
@@ -222,7 +222,7 @@ export const initialize = async (options: { readonly backendUrl?: string; readon
   }
   try {
     await getAccessToken({ backendUrl, refresh: 'if-needed' })
-    return getCurrentState(backendUrl)
+    return await getCurrentState(backendUrl)
   } catch (error) {
     return getCurrentState(backendUrl, error instanceof Error ? error.message : 'Unable to refresh the account.')
   }
