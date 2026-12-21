@@ -38,7 +38,7 @@ test('getLoggedInState applies login response values', () => {
     userName: 'after',
   }
 
-  expect(getLoggedInState(state, response)).toEqual({
+  expect(getLoggedInState(state, response)).toStrictEqual({
     authAccessToken: 'token-1',
     authErrorMessage: '',
     authRefreshToken: 'refresh-token-1',
@@ -70,7 +70,7 @@ test('getLoggedInState falls back when response values are invalid', () => {
     userName: undefined,
   } as unknown as LoginResponse
 
-  expect(getLoggedInState(state, response)).toEqual({
+  expect(getLoggedInState(state, response)).toStrictEqual({
     authAccessToken: '',
     authErrorMessage: '',
     authRefreshToken: '',
@@ -100,9 +100,8 @@ test('handleClickLogin stores access token and refresh token after successful lo
     platform: 0,
   })
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     authAccessToken: 'token-1',
-    authClientId: undefined,
     authErrorMessage: '',
     authRefreshToken: 'refresh-token-1',
     userName: undefined,

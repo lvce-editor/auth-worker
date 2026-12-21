@@ -40,7 +40,7 @@ test('RPC session lifecycle ignores legacy sessions, adds, switches, deduplicate
     return Response.json({ access_token: 'access-A2', expires_in: 3600, refresh_token: 'refresh-A2', token_type: 'bearer' })
   })
   try {
-    expect(await AccountAuth.getAccounts()).toEqual([])
+    expect(await AccountAuth.getAccounts()).toStrictEqual([])
     expect(await getPersistentAuthValue('accountSessions')).toBe('')
     expect(await getPersistentAuthValue('accessToken')).toBe('access-A')
     await clearPersistedAuthSession()
@@ -69,7 +69,7 @@ test('RPC session lifecycle ignores legacy sessions, adds, switches, deduplicate
     setNextLoginResponse({ delay: 0, response: { accessToken: 'access-B', refreshToken: 'refresh-B' }, type: 'success' })
     expect(await AccountAuth.login({ backendUrl, platform: PlatformType.Web })).toMatchObject({ authAccessToken: 'access-B', userName: 'User B' })
     const list = await AccountAuth.getAccounts()
-    expect(list.map((account: Readonly<{ active: boolean }>) => account.active)).toEqual([false, true])
+    expect(list.map((account: Readonly<{ active: boolean }>) => account.active)).toStrictEqual([false, true])
     expect(JSON.stringify(list)).not.toContain('access-')
     expect(JSON.stringify(list)).not.toContain('refresh-')
     await AccountAuth.useAccount(`${backendUrl}/A`)
@@ -130,9 +130,9 @@ test('loads and disconnects connected provider accounts using only the active be
     return Response.json({ connections: connected ? [{ id: 'openrouter', name: 'OpenRouter', provider: 'OpenRouter' }] : [] })
   })
   try {
-    expect(await AccountAuth.getConnectedAccounts()).toEqual([{ id: 'openrouter', name: 'OpenRouter', provider: 'OpenRouter' }])
+    expect(await AccountAuth.getConnectedAccounts()).toStrictEqual([{ id: 'openrouter', name: 'OpenRouter', provider: 'OpenRouter' }])
     await AccountAuth.disconnectConnectedAccount('openrouter')
-    expect(await AccountAuth.getConnectedAccounts()).toEqual([])
+    expect(await AccountAuth.getConnectedAccounts()).toStrictEqual([])
     const [listCall, disconnectCall, refreshedListCall] = fetchMock.mock.calls
     expect((listCall[0] as Readonly<URL>).pathname).toBe('/account/connections')
     expect((disconnectCall[0] as Readonly<URL>).pathname).toBe('/account/connections/openrouter/disconnect')
@@ -182,7 +182,7 @@ test('in-flight refresh returns the selected identity and deduplicates overlappi
     const second = AccountAuth.getAccessToken({ refresh: 'if-needed' })
     await AccountAuth.useAccount(`${backendUrl}/B`)
     release()
-    expect(await Promise.all([first, second])).toEqual(['refresh-B-access2', 'refresh-B-access2'])
+    expect(await Promise.all([first, second])).toStrictEqual(['refresh-B-access2', 'refresh-B-access2'])
     expect(tokens.filter((token) => token === 'refresh-A')).toHaveLength(1)
     expect(tokens.filter((token) => token === 'refresh-B')).toHaveLength(1)
     const registry = JSON.parse(await getPersistentAuthValue('accountSessions'))
@@ -239,7 +239,7 @@ test('does not reuse a refresh token that another window rotated while waiting f
   })
   try {
     await expect(AccountAuth.getAccessToken({ refresh: 'if-needed' })).resolves.toBe('other-window-access')
-    expect(lockNames).toEqual([`lvce-auth-refresh:${backendUrl}/A`])
+    expect(lockNames).toStrictEqual([`lvce-auth-refresh:${backendUrl}/A`])
     expect(fetchMock).not.toHaveBeenCalled()
   } finally {
     fetchMock.mockRestore()

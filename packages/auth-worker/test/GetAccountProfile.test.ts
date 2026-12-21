@@ -14,18 +14,22 @@ test('loads stable identity with the selected bearer token and exposes supported
       secret: 'hidden',
     })
   }
-  expect(await getAccountProfile('https://backend.test', 'token-A', fetchFn)).toEqual({
+  expect(await getAccountProfile('https://backend.test', 'token-A', fetchFn)).toStrictEqual({
     avatarUrl: 'https://avatars.githubusercontent.com/u/1',
     displayName: 'User A',
     email: 'a@test',
     id: 'A',
     provider: 'github',
   })
-  expect(calls).toEqual([[new URL('https://backend.test/account/me'), { headers: { Accept: 'application/json', Authorization: 'Bearer token-A' } }]])
+  expect(calls).toStrictEqual([
+    [new URL('https://backend.test/account/me'), { headers: { Accept: 'application/json', Authorization: 'Bearer token-A' } }],
+  ])
 })
 
 test('omits an unavailable avatar URL', async () => {
-  await expect(getAccountProfile('https://backend.test', 'token', async () => Response.json({ displayName: 'User A', id: 'A' }))).resolves.toEqual({
+  await expect(
+    getAccountProfile('https://backend.test', 'token', async () => Response.json({ displayName: 'User A', id: 'A' })),
+  ).resolves.toStrictEqual({
     displayName: 'User A',
     email: '',
     id: 'A',

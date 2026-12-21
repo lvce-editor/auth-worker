@@ -116,7 +116,7 @@ test('electron stores, reads, and deletes tokens with secret storage', async () 
   await expect(getPersistentAuthValue('accessToken')).resolves.toBe('stored-token')
   await clearPersistentAuthValue('accessToken')
 
-  expect(mockMainProcessRpc.invocations).toEqual([
+  expect(mockMainProcessRpc.invocations).toStrictEqual([
     ['SecretStorage.store', 'lvce-editor.auth', 'accessToken', 'new-token'],
     ['SecretStorage.get', 'lvce-editor.auth', 'accessToken'],
     ['SecretStorage.delete', 'lvce-editor.auth', 'accessToken'],
@@ -134,7 +134,7 @@ test('electron ignores legacy tokens in indexed db', async () => {
 
   await expect(getPersistentAuthValue('refreshToken')).resolves.toBe('')
 
-  expect(mockMainProcessRpc.invocations).toEqual([['SecretStorage.get', 'lvce-editor.auth', 'refreshToken']])
+  expect(mockMainProcessRpc.invocations).toStrictEqual([['SecretStorage.get', 'lvce-editor.auth', 'refreshToken']])
   setAuthPlatform(PlatformType.Web)
   await expect(getPersistentAuthValue('refreshToken')).resolves.toBe('legacy-token')
 })
@@ -147,7 +147,7 @@ test('electron without a stored secret has no persisted auth value', async () =>
 
   await expect(getPersistentAuthValue('accessToken')).resolves.toBe('')
 
-  expect(mockMainProcessRpc.invocations).toEqual([['SecretStorage.get', 'lvce-editor.auth', 'accessToken']])
+  expect(mockMainProcessRpc.invocations).toStrictEqual([['SecretStorage.get', 'lvce-editor.auth', 'accessToken']])
 })
 
 test('electron keeps non-secret auth values in indexed db', async () => {
@@ -158,5 +158,5 @@ test('electron keeps non-secret auth values in indexed db', async () => {
   await expect(getPersistentAuthValue('userName')).resolves.toBe('Test User')
   await clearPersistentAuthValue('userName')
 
-  expect(mockMainProcessRpc.invocations).toEqual([])
+  expect(mockMainProcessRpc.invocations).toStrictEqual([])
 })

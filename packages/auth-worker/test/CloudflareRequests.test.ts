@@ -35,10 +35,10 @@ test('posts machine approval with the active LVCE token and no provider credenti
   expect(mockRendererWorkerRpc).toBeDefined()
   await signIn()
   const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ approved: true }))
-  await expect(approveCloudflareMachine('a'.repeat(32), 'ABCDEF12', 'b'.repeat(32))).resolves.toEqual({ approved: true })
+  await expect(approveCloudflareMachine('a'.repeat(32), 'ABCDEF12', 'b'.repeat(32))).resolves.toStrictEqual({ approved: true })
   const [url, options] = fetchMock.mock.calls[0]
   expect(url instanceof URL ? url.href : url).toBe(`https://backend.example/cloudflare/setup/${'a'.repeat(32)}/approve`)
-  expect(options?.headers).toEqual({ Accept: 'application/json', Authorization: 'Bearer lvce-token', 'Content-Type': 'application/json' })
+  expect(options?.headers).toStrictEqual({ Accept: 'application/json', Authorization: 'Bearer lvce-token', 'Content-Type': 'application/json' })
   expect(options?.body).toBe(JSON.stringify({ code: 'ABCDEF12', zoneId: 'b'.repeat(32) }))
   expect(options?.redirect).toBe('error')
 })

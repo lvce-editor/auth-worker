@@ -32,7 +32,7 @@ test('retains independent sessions, deduplicates stable identity, and persists s
   expect(snapshot2.activeId).toBe('A')
   await restarted.add(makeAccount('A'), 3)
   const snapshot3 = await restarted.read()
-  expect(snapshot3.accounts.map((item) => item.id)).toEqual(['B', 'A'])
+  expect(snapshot3.accounts.map((item) => item.id)).toStrictEqual(['B', 'A'])
 })
 
 test('late login cannot override an explicit account switch', async () => {
@@ -68,7 +68,7 @@ test('logout removes only the requested session and late refresh cannot resurrec
   await accounts.remove('A')
   await accounts.update(a, { ...a.session, authAccessToken: 'late-access' })
   const snapshot6 = await accounts.read()
-  expect(snapshot6.accounts.map((item) => item.id)).toEqual(['B'])
+  expect(snapshot6.accounts.map((item) => item.id)).toStrictEqual(['B'])
   await accounts.remove('B')
   const snapshot7 = await accounts.read()
   expect(snapshot7).toMatchObject({ accounts: [], activeId: '' })

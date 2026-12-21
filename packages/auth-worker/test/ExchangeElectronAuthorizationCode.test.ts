@@ -50,12 +50,12 @@ test('exchangeElectronAuthorizationCode sends the oidc token exchange and return
     processTokenEndpointResponse,
   )
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     accessToken: 'access-token-1',
     expiresIn: 3600,
     refreshToken: 'refresh-token-1',
   } satisfies ExchangeElectronAuthorizationCodeResult)
-  expect(requestCalls).toEqual([
+  expect(requestCalls).toStrictEqual([
     {
       authorizationServer: {
         issuer: 'https://api.example.com/oidc',
@@ -73,7 +73,7 @@ test('exchangeElectronAuthorizationCode sends the oidc token exchange and return
       }),
     },
   ])
-  expect(processCalls).toEqual([
+  expect(processCalls).toStrictEqual([
     {
       authorizationServer: {
         issuer: 'https://api.example.com/oidc',

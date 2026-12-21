@@ -35,7 +35,7 @@ test('restoreOidcAuth refreshes the stored oidc tokens and returns the user name
   try {
     const result = await restoreOidcAuth('https://client.test/')
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       authAccessToken: 'oidc-access-token-2',
       authClientId: 'lvce-editor-web',
       authErrorMessage: '',

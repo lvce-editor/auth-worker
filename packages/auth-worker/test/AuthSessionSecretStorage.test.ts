@@ -37,7 +37,7 @@ test('electron login stores access and refresh tokens with secret storage', asyn
     userState: 'loggedIn',
   })
 
-  expect(mockMainProcessRpc.invocations).toEqual([
+  expect(mockMainProcessRpc.invocations).toStrictEqual([
     ['SecretStorage.store', 'lvce-editor.auth', 'accessToken', 'access-token-1'],
     ['SecretStorage.store', 'lvce-editor.auth', 'refreshToken', 'refresh-token-1'],
   ])
@@ -53,7 +53,7 @@ test('electron logout deletes access and refresh tokens from secret storage', as
     userState: 'loggedOut',
   })
 
-  expect(mockMainProcessRpc.invocations).toEqual([
+  expect(mockMainProcessRpc.invocations).toStrictEqual([
     ['SecretStorage.delete', 'lvce-editor.auth', 'accessToken'],
     ['SecretStorage.delete', 'lvce-editor.auth', 'refreshToken'],
   ])

@@ -15,7 +15,7 @@ test('persists the access token returned by the cookie session refresh', async (
     }),
   )
 
-  await expect(syncBackendAuth('https://client.test/')).resolves.toEqual({
+  await expect(syncBackendAuth('https://client.test/')).resolves.toStrictEqual({
     authAccessToken: 'cookie-session-token',
     authErrorMessage: '',
     authRefreshToken: '',
@@ -32,7 +32,7 @@ test('persists the access token returned by the cookie session refresh', async (
       method: 'POST',
     }),
   )
-  await expect(getPersistedAuthSession()).resolves.toEqual(
+  await expect(getPersistedAuthSession()).resolves.toStrictEqual(
     expect.objectContaining({
       authAccessToken: 'cookie-session-token',
       userName: 'Ada',

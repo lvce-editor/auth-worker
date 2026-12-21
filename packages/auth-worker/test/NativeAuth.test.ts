@@ -56,10 +56,10 @@ test('native web shell uses the loopback client and persists tokens without Elec
   expect(result.authClientId).toBe('lvce-editor-native')
   expect(result.userName).toBe('Native User')
   expect(await getPersistentAuthValue('accessToken')).toBe('native-token')
-  expect(main.invocations).toEqual([])
+  expect(main.invocations).toStrictEqual([])
   expect(opener.invocations).toHaveLength(1)
   expect(fetchMock).toHaveBeenCalledTimes(2)
-  expect(auth.invocations.at(-1)).toEqual(['OAuthServer.dispose', sessionId])
+  expect(auth.invocations.at(-1)).toStrictEqual(['OAuthServer.dispose', sessionId])
 })
 
 test('browser launch failure leaves logged-out state, disposes the listener, and permits retry', async () => {
@@ -82,7 +82,7 @@ test('browser launch failure leaves logged-out state, disposes the listener, and
     const result = await handleClickLogin({ backendUrl, platform: PlatformType.Web })
     expect(result.userState).toBe('loggedOut')
     expect(result.authErrorMessage).toContain('No default browser is available')
-    expect(auth.invocations.at(-1)).toEqual(['OAuthServer.dispose', ids[attempt]])
+    expect(auth.invocations.at(-1)).toStrictEqual(['OAuthServer.dispose', ids[attempt]])
   }
   expect(new Set(ids).size).toBe(2)
   expect(opener.invocations).toHaveLength(2)

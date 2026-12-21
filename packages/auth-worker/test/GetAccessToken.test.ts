@@ -63,10 +63,10 @@ test('refreshes and persists an expired access token', async () => {
   }
 
   await expect(getAccessToken({ refresh: 'if-needed' }, refreshTokens, 2000)).resolves.toBe('token-2')
-  expect(refreshCalls).toEqual([['https://api.example.com/', 'lvce-editor-web', 'refresh-token-1']])
+  expect(refreshCalls).toStrictEqual([['https://api.example.com/', 'lvce-editor-web', 'refresh-token-1']])
   await expect(
     Promise.all([getPersistentAuthValue('accessToken'), getPersistentAuthValue('accessTokenExpiresAt'), getPersistentAuthValue('refreshToken')]),
-  ).resolves.toEqual(['token-2', '3602000', 'refresh-token-2'])
+  ).resolves.toStrictEqual(['token-2', '3602000', 'refresh-token-2'])
   await expect(getAccessToken({ refresh: 'if-needed' }, refreshTokens, 3000)).resolves.toBe('token-2')
 })
 
@@ -115,7 +115,7 @@ test('forces refresh of a server-rejected token before its recorded expiry', asy
   expect(calls).toBe(1)
   await expect(
     Promise.all([getPersistentAuthValue('accessToken'), getPersistentAuthValue('accessTokenExpiresAt'), getPersistentAuthValue('refreshToken')]),
-  ).resolves.toEqual(['fresh-token', '3602000', 'refresh-2'])
+  ).resolves.toStrictEqual(['fresh-token', '3602000', 'refresh-2'])
 })
 
 test.each(['refreshToken', 'clientId', 'backendUrl'])('does not reuse a rejected token when %s is missing', async (missing) => {

@@ -26,7 +26,7 @@ test('logoutFromBackend does nothing when backend url is empty', async () => {
 
   await expect(logoutFromBackend('')).resolves.toBeUndefined()
 
-  expect(fetchCalls).toEqual([])
+  expect(fetchCalls).toStrictEqual([])
 })
 
 test('logoutFromBackend posts to the backend logout endpoint', async () => {
@@ -39,7 +39,7 @@ test('logoutFromBackend posts to the backend logout endpoint', async () => {
 
   await expect(logoutFromBackend('https://api.example.com///')).resolves.toBeUndefined()
 
-  expect(fetchCalls).toEqual([
+  expect(fetchCalls).toStrictEqual([
     [
       'https://api.example.com/auth/logout',
       {
@@ -63,7 +63,7 @@ test('logoutFromBackend ignores fetch failures', async () => {
 
   await expect(logoutFromBackend('https://api.example.com')).resolves.toBeUndefined()
 
-  expect(fetchCalls).toEqual([
+  expect(fetchCalls).toStrictEqual([
     [
       'https://api.example.com/auth/logout',
       {
