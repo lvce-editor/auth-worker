@@ -12,7 +12,7 @@ test('the backend query observes successive renderer values without recursive au
   await expect(commandMap['Auth.getBackendUrl']()).resolves.toBe('https://first.test')
   backendUrl = 'https://second.test'
   await expect(commandMap['Auth.getBackendUrl']()).resolves.toBe('https://second.test')
-  expect(mockRendererWorkerRpc.invocations.map(([command]) => command)).toEqual(['Layout.getBackendUrl', 'Layout.getBackendUrl'])
+  expect(mockRendererWorkerRpc.invocations.map(([command]) => command)).toStrictEqual(['Layout.getBackendUrl', 'Layout.getBackendUrl'])
 })
 
 test('an empty renderer backend stays empty', async () => {

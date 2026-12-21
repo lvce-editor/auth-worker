@@ -66,7 +66,7 @@ test('initialize refreshes a persisted oidc auth session', async () => {
   }
   setFetch(mockFetch)
 
-  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toEqual({
+  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toStrictEqual({
     authAccessToken: 'token-2',
     authClientId: 'lvce-editor-web',
     authErrorMessage: '',
@@ -103,7 +103,7 @@ test('initialize completes a pending callback and persists the resulting auth se
   }
   setFetch(mockFetch)
 
-  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toEqual({
+  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toStrictEqual({
     authAccessToken: 'oidc-access-token-1',
     authClientId: 'lvce-editor-web',
     authErrorMessage: '',
@@ -112,16 +112,13 @@ test('initialize completes a pending callback and persists the resulting auth se
     userState: 'loggedIn',
   })
 
-  await expect(getPersistedAuthSession()).resolves.toEqual({
+  await expect(getPersistedAuthSession()).resolves.toStrictEqual({
     authAccessToken: 'oidc-access-token-1',
     authClientId: 'lvce-editor-web',
     authErrorMessage: '',
     authRefreshToken: 'oidc-refresh-token-1',
     userName: 'Callback User',
     userState: 'loggedIn',
-    userSubscriptionPlan: undefined,
-    userSubscriptionStatus: undefined,
-    userUsedTokens: undefined,
   })
 
   setFetch(async (...args: readonly unknown[]): Promise<Response> => {
@@ -136,7 +133,7 @@ test('initialize completes a pending callback and persists the resulting auth se
     })
   })
 
-  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toEqual({
+  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toStrictEqual({
     authAccessToken: 'oidc-access-token-2',
     authClientId: 'lvce-editor-web',
     authErrorMessage: '',
@@ -156,11 +153,11 @@ test('initialize returns logged out when no persisted auth session exists', asyn
   }
   setFetch(mockFetch)
 
-  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toEqual({
+  await expect(initialize({ backendUrl: 'https://client.test/' })).resolves.toStrictEqual({
     authAccessToken: '',
     authErrorMessage: '',
     userState: 'loggedOut',
   })
 
-  expect(fetchCalls).toEqual([])
+  expect(fetchCalls).toStrictEqual([])
 })

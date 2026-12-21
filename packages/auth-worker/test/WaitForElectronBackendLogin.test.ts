@@ -26,15 +26,15 @@ test('waitForElectronBackendLogin exchanges the authorization code for tokens wh
     },
   )
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     authAccessToken: 'access-token-1',
     authErrorMessage: '',
     authRefreshToken: 'refresh-token-1',
     userName: 'Test User',
     userState: 'loggedIn',
   })
-  expect(exchangeCalls).toEqual([['https://api.example.com', 'auth-code-1', 'http://localhost:43123/callback', 'verifier-1']])
-  expect(userNameCalls).toEqual([['https://api.example.com', 'access-token-1']])
+  expect(exchangeCalls).toStrictEqual([['https://api.example.com', 'auth-code-1', 'http://localhost:43123/callback', 'verifier-1']])
+  expect(userNameCalls).toStrictEqual([['https://api.example.com', 'access-token-1']])
 })
 
 test('a callback RPC that never resolves still times out', async () => {

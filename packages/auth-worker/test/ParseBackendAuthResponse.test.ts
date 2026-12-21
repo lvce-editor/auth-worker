@@ -4,7 +4,7 @@ import { parseBackendAuthResponse } from '../src/parts/ParseBackendAuthResponse/
 test('parseBackendAuthResponse returns logged out state for invalid responses', () => {
   const result = parseBackendAuthResponse(undefined)
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     authAccessToken: '',
     authErrorMessage: 'Backend returned an invalid authentication response.',
     userState: 'loggedOut',
@@ -22,7 +22,7 @@ test('parseBackendAuthResponse normalizes valid backend auth responses', () => {
     userName: 'Ada',
   })
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     authAccessToken: 'token-1',
     authErrorMessage: '',
     authRefreshToken: 'refresh-token-1',
@@ -45,7 +45,7 @@ test('parseBackendAuthResponse normalizes nested backend auth responses', () => 
     },
   })
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     authAccessToken: 'token-1',
     authErrorMessage: '',
     authRefreshToken: '',
@@ -67,7 +67,7 @@ test('parseBackendAuthResponse returns logged out state for object responses wit
     userName: false,
   })
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     authAccessToken: '',
     authErrorMessage: 'missing token',
     authRefreshToken: '',

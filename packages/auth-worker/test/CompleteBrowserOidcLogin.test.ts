@@ -49,7 +49,7 @@ test('completeBrowserOidcLogin exchanges the callback code from stored callback 
   try {
     const result = await completeBrowserOidcLogin('https://client.test/')
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       authAccessToken: 'oidc-access-token-1',
       authClientId: 'lvce-editor-web',
       authErrorMessage: '',

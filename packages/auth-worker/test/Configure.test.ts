@@ -27,7 +27,7 @@ test('configures lazy token access to refresh an Electron secret without restori
     },
     'SecretStorage.store'() {},
   })
-  expect(mockMainProcessRpc.invocations).toEqual([])
+  expect(mockMainProcessRpc.invocations).toStrictEqual([])
   await Promise.all([saveOidcClientId('client'), setPersistentAuthValue('accessTokenExpiresAt', '1000')])
   const refreshCalls: Array<readonly [string, string, string]> = []
   const refreshTokens = async (backendUrl: string, clientId: string, refreshToken: string): Promise<RefreshOidcTokensResult> => {
@@ -36,8 +36,8 @@ test('configures lazy token access to refresh an Electron secret without restori
   }
 
   await expect(getAccessToken({ refresh: 'if-needed' }, refreshTokens, 2000)).resolves.toBe('fresh-secret')
-  expect(refreshCalls).toEqual([['https://api.example.com', 'client', 'refresh-secret']])
-  expect(mockMainProcessRpc.invocations).toEqual([
+  expect(refreshCalls).toStrictEqual([['https://api.example.com', 'client', 'refresh-secret']])
+  expect(mockMainProcessRpc.invocations).toStrictEqual([
     ['SecretStorage.get', 'lvce-editor.auth', 'accessToken'],
     ['SecretStorage.get', 'lvce-editor.auth', 'refreshToken'],
     ['SecretStorage.store', 'lvce-editor.auth', 'accessToken', 'fresh-secret'],
@@ -58,5 +58,5 @@ test('uses browser storage without accessing Electron secret storage on web', as
 
   await setPersistentAuthValue('accessToken', 'browser-token')
   await expect(getPersistentAuthValue('accessToken')).resolves.toBe('browser-token')
-  expect(mockMainProcessRpc.invocations).toEqual([])
+  expect(mockMainProcessRpc.invocations).toStrictEqual([])
 })
