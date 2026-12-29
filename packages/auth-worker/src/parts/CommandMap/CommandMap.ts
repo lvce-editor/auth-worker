@@ -19,6 +19,7 @@ import {
   getCloudflareZones,
 } from '../CloudflareConnections/CloudflareConnections.ts'
 import { configure } from '../Configure/Configure.ts'
+import { handleAuthCallback } from '../HandleAuthCallback/HandleAuthCallback.ts'
 import { handleMessagePort } from '../HandleMessagePort/HandleMessagePort.ts'
 import {
   clear,
@@ -44,6 +45,7 @@ export const commandMap = {
   'Auth.getCloudflareStatus': getCloudflareStatus,
   'Auth.getCloudflareZones': getCloudflareZones,
   'Auth.getConnectedAccounts': getConnectedAccounts,
+  'Auth.handleCallback': handleAuthCallback,
   'Auth.hasPendingMockLoginResponse': hasPendingMockLoginResponse,
   'Auth.hasPendingMockRefreshResponse': hasPendingMockRefreshResponse,
   'Auth.initialize': initialize,
