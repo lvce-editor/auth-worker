@@ -4,7 +4,7 @@ import { getAccessTokenExpiresAt, isAccessTokenValid } from '../AccessTokenExpir
 import { createAccountSessions } from '../AccountSessions/AccountSessions.ts'
 import { getAuthBackendUrl } from '../AuthBackendUrl/AuthBackendUrl.ts'
 import { setAuthPlatform } from '../AuthPlatform/AuthPlatform.ts'
-import { completeBrowserOidcLogin } from '../CompleteBrowserOidcLogin/CompleteBrowserOidcLogin.ts'
+import { completeBrowserOidcLogin, completeOidcLogin } from '../CompleteBrowserOidcLogin/CompleteBrowserOidcLogin.ts'
 import { getAccountProfile } from '../GetAccountProfile/GetAccountProfile.ts'
 import { getLoggedOutBackendAuthState } from '../GetLoggedOutBackendAuthState/GetLoggedOutBackendAuthState.ts'
 import { handleClickLogin } from '../HandleClickLogin/HandleClickLogin.ts'
@@ -226,6 +226,16 @@ export const initialize = async (options: { readonly backendUrl?: string; readon
   } catch (error) {
     return getCurrentState(backendUrl, error instanceof Error ? error.message : 'Unable to refresh the account.')
   }
+}
+
+export const completeCallback = async (options: { readonly backendUrl?: string; readonly href: string }): Promise<LoginResult> => {
+  const backendUrl = await getNormalizedBackendUrl(options.backendUrl)
+  const registry = await accounts.read()
+  const completed = await completeOidcLogin(backendUrl, options.href)
+  if (completed) {
+    await addSession(backendUrl, completed, registry.revision)
+  }
+  return getCurrentState(backendUrl, completed?.authErrorMessage)
 }
 
 export const login = async (options: LoginOptions): Promise<LoginResult> => {

@@ -22,8 +22,7 @@ const getCallbackHref = async (): Promise<string> => {
   return getCurrentHref()
 }
 
-export const completeBrowserOidcLogin = async (backendUrl: string): Promise<LoginResult | undefined> => {
-  const href = await getCallbackHref()
+export const completeOidcLogin = async (backendUrl: string, href: string): Promise<LoginResult | undefined> => {
   if (!href) {
     return undefined
   }
@@ -76,4 +75,8 @@ export const completeBrowserOidcLogin = async (backendUrl: string): Promise<Logi
     userName,
     userState: exchanged.accessToken ? 'loggedIn' : 'loggedOut',
   }
+}
+
+export const completeBrowserOidcLogin = async (backendUrl: string): Promise<LoginResult | undefined> => {
+  return completeOidcLogin(backendUrl, await getCallbackHref())
 }
