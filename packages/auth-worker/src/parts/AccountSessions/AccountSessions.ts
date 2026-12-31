@@ -30,6 +30,7 @@ export interface AccountSessions {
   readonly add: (account: AccountSession, revision: number) => Promise<void>
   readonly read: () => Promise<AccountRegistry>
   readonly remove: (id: string) => Promise<void>
+  readonly replace: (backendUrl: string, account: AccountSession | undefined) => Promise<void>
   readonly select: (id: string) => Promise<void>
   readonly update: (account: AccountSession, session: LoginResult) => Promise<void>
 }
@@ -75,6 +76,14 @@ export const createAccountSessions = (storage: AccountStorage): AccountSessions 
       const activeId = registry.activeId === id ? accounts[0]?.id || '' : registry.activeId
       await save({ accounts, activeId, revision: registry.revision + 1 })
     })
+  // Makes the given account the only one of its backend.
+  const replace = (backendUrl: string, account: AccountSession | undefined): Promise<void> =>
+    transact(async (registry) => {
+      const others = registry.accounts.filter((item) => item.backendUrl !== backendUrl)
+      const accounts = account ? [...others, account] : others
+      const isOtherActive = others.some((item) => item.id === registry.activeId)
+      await save({ accounts, activeId: account?.id || (isOtherActive ? registry.activeId : ''), revision: registry.revision + 1 })
+    })
   const update = (account: AccountSession, session: LoginResult): Promise<void> =>
     transact(async (registry) => {
       // A logout or another login for this identity invalidates an old refresh result.
@@ -83,5 +92,5 @@ export const createAccountSessions = (storage: AccountStorage): AccountSessions 
       )
       await save({ ...registry, accounts })
     })
-  return { add, read, remove, select, update }
+  return { add, read, remove, replace, select, update }
 }

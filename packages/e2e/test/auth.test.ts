@@ -25,6 +25,7 @@ const shell = await build({
 const key = await readFile(new URL('../fixtures/localhost-key.pem', import.meta.url))
 const cert = await readFile(new URL('../fixtures/localhost-cert.pem', import.meta.url))
 
+const RE_COOKIE_USER = /(?:^|; )token=(\w+)/
 const RE_CALLBACK = /^http:\/\/localhost:\d+\/callback\?code=/
 
 for (const failure of ['none', '400', '503', 'invalid-json']) {
@@ -184,3 +185,102 @@ for (const failure of ['none', '400', '503', 'invalid-json']) {
     assert.equal(await page.evaluate(() => globalThis.auth!.invoke('Auth.getAccessToken')), accessToken)
   })
 }
+
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- TestContext contains mutable runner-owned state.
+await test('shares the login cookie of the backend that serves the editor', { timeout: 30_000 }, async (t: Readonly<TestContext>) => {
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Node owns mutable HTTP request state.
+  const getCookieUser = (request: Readonly<IncomingMessage>): string => RE_COOKIE_USER.exec(request.headers.cookie || '')?.[1] || ''
+  let tokenCount = 0
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Node owns mutable HTTP request/response state.
+  const server = createServer({ cert, key }, (request: Readonly<IncomingMessage>, response: Readonly<ServerResponse>) => {
+    const url = new URL(request.url!, 'https://localhost')
+    const user = getCookieUser(request)
+    response.setHeader('Content-Type', 'application/json')
+    switch (url.pathname) {
+      case '/':
+        response.setHeader('Content-Type', 'text/html')
+        response.end('<!doctype html><script type="module" src="/shell.js"></script>')
+        return
+      case '/account/me': {
+        const id = request.headers.authorization?.split('-', 2)[1]
+        response.end(JSON.stringify({ displayName: `Account ${id}`, id }))
+        return
+      }
+      case '/auth/logout':
+        response.writeHead(204, { 'Set-Cookie': 'token=; Path=/; Max-Age=0; HttpOnly; Secure' })
+        response.end()
+        return
+      case '/auth/refresh':
+        if (!user) {
+          response.writeHead(401)
+          response.end('{}')
+          return
+        }
+        tokenCount++
+        response.end(JSON.stringify({ accessToken: `access-${user}-${tokenCount}`, accessTokenExpiresAt: 4_102_444_800_000 }))
+        return
+      case '/authWorkerMain.js':
+        response.setHeader('Content-Type', 'text/javascript')
+        response.end(worker)
+        return
+      case '/shell.js':
+        response.setHeader('Content-Type', 'text/javascript')
+        response.end(shell.outputFiles[0].contents)
+        return
+      default:
+        response.writeHead(404)
+        response.end('{}')
+    }
+  })
+  t.after(async () => {
+    server.closeAllConnections()
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
+  })
+  server.listen(0, 'localhost')
+  await once(server, 'listening')
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string')
+  const backendUrl = `https://localhost:${address.port}`
+  const browser = await chromium.launch({ headless: true })
+  t.after(() => browser.close())
+  const context = await browser.newContext({ ignoreHTTPSErrors: true })
+  const page = await context.newPage()
+  page.setDefaultTimeout(10_000)
+  const setCookieUser = (user: string): Promise<void> =>
+    context.addCookies([{ httpOnly: true, name: 'token', secure: true, url: backendUrl, value: user }])
+  const initialize = async (): Promise<Record<string, unknown>> => {
+    await page.goto(backendUrl)
+    await page.waitForFunction(() => globalThis.auth !== undefined)
+    return page.evaluate(async () => {
+      await globalThis.auth!.invoke('Auth.configure', { platform: 1 })
+      return globalThis.auth!.invoke('Auth.initialize')
+    })
+  }
+
+  await setCookieUser('ada')
+  const first = await initialize()
+  assert.equal(first.userState, 'loggedIn')
+  assert.equal(first.userName, 'Account ada')
+  const renewed = await page.evaluate(() =>
+    Promise.all([
+      globalThis.auth!.invoke('Auth.getAccessToken', { refresh: 'always' }),
+      globalThis.auth!.invoke('Auth.getAccessToken', { refresh: 'always' }),
+    ]),
+  )
+  assert.deepEqual(renewed, ['access-ada-2', 'access-ada-2'])
+
+  await setCookieUser('bob')
+  const second = await initialize()
+  assert.equal(second.userName, 'Account bob')
+  const accounts = await page.evaluate(() => globalThis.auth!.invoke('Auth.getAccounts'))
+  assert.deepEqual(
+    accounts.map((account: Readonly<{ id: string }>) => account.id),
+    [`${backendUrl}/bob`],
+  )
+
+  const loggedOut = await page.evaluate(() => globalThis.auth!.invoke('Auth.logout'))
+  assert.equal(loggedOut.userState, 'loggedOut')
+  assert.deepEqual(await context.cookies(), [])
+  const afterLogout = await initialize()
+  assert.equal(afterLogout.userState, 'loggedOut')
+})

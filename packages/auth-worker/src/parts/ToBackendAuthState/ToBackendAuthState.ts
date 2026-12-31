@@ -11,8 +11,10 @@ const getUserName = (value: BackendAuthResponse): string => {
 }
 
 export const toBackendAuthState = (value: BackendAuthResponse): LoginResult => {
+  const authAccessTokenExpiresAt = getNumber(value.accessTokenExpiresAt)
   return {
     authAccessToken: getString(value.accessToken),
+    ...(authAccessTokenExpiresAt && { authAccessTokenExpiresAt }),
     authErrorMessage: getString(value.error),
     authRefreshToken: getString(value.refreshToken),
     userName: getUserName(value),

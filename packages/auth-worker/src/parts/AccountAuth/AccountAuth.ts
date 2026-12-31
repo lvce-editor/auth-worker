@@ -5,11 +5,14 @@ import { createAccountSessions } from '../AccountSessions/AccountSessions.ts'
 import { getAuthBackendUrl } from '../AuthBackendUrl/AuthBackendUrl.ts'
 import { setAuthPlatform } from '../AuthPlatform/AuthPlatform.ts'
 import { completeBrowserOidcLogin, completeOidcLogin } from '../CompleteBrowserOidcLogin/CompleteBrowserOidcLogin.ts'
+import { endBackendSession } from '../EndBackendSession/EndBackendSession.ts'
 import { getAccountProfile } from '../GetAccountProfile/GetAccountProfile.ts'
 import { getLoggedOutBackendAuthState } from '../GetLoggedOutBackendAuthState/GetLoggedOutBackendAuthState.ts'
 import { handleClickLogin } from '../HandleClickLogin/HandleClickLogin.ts'
 import { getPersistentAuthValue, setPersistentAuthValue } from '../PersistentAuthValue/PersistentAuthValue.ts'
+import { refreshBackendSession } from '../RefreshBackendSession/RefreshBackendSession.ts'
 import { refreshOidcTokens } from '../RefreshOidcTokens/RefreshOidcTokens.ts'
+import { usesBackendSession } from '../UsesBackendSession/UsesBackendSession.ts'
 
 const storageKey = 'accountSessions'
 const accounts = createAccountSessions({
@@ -26,12 +29,16 @@ const getNormalizedBackendUrl = async (backendUrl?: string): Promise<string> => 
   return url ? normalizeBackendUrl(url) : ''
 }
 
+const toAccount = async (backendUrl: string, session: LoginResult): Promise<AccountSession> => {
+  const profile = await getAccountProfile(backendUrl, session.authAccessToken || '')
+  return { backendUrl, id: `${backendUrl}/${profile.id}`, profile, session: { ...session, userName: profile.displayName } }
+}
+
 const addSession = async (backendUrl: string, session: LoginResult, revision: number): Promise<void> => {
   if (session.userState !== 'loggedIn' || !session.authAccessToken) {
     return
   }
-  const profile = await getAccountProfile(backendUrl, session.authAccessToken)
-  await accounts.add({ backendUrl, id: `${backendUrl}/${profile.id}`, profile, session: { ...session, userName: profile.displayName } }, revision)
+  await accounts.add(await toAccount(backendUrl, session), revision)
 }
 
 const getActive = async (backendUrl: string): Promise<AccountSession | undefined> => {
@@ -56,8 +63,31 @@ const withRefreshLock = async (name: string, operation: () => Promise<void>): Pr
   await locks.request(name, operation)
 }
 
+const getBackendSessionLockName = (backendUrl: string): string => `lvce-auth-backend-session:${backendUrl}`
+
+// On the backend origin the login cookie is the only session, so the editor and
+// the backend pages always share one user. The lock keeps an older response from
+// restoring a session that another window has already ended or switched.
+const syncBackendSession = async (backendUrl: string, staleAccessToken?: string): Promise<void> => {
+  await withRefreshLock(getBackendSessionLockName(backendUrl), async () => {
+    if (staleAccessToken !== undefined) {
+      const active = await getActive(backendUrl)
+      if (active?.session.authAccessToken !== staleAccessToken) {
+        // Another request already renewed or ended this session.
+        return
+      }
+    }
+    const session = await refreshBackendSession(backendUrl)
+    await accounts.replace(backendUrl, session && (await toAccount(backendUrl, session)))
+  })
+}
+
 const refresh = async (account: AccountSession): Promise<void> => {
   const { backendUrl, session } = account
+  if (usesBackendSession(backendUrl)) {
+    await syncBackendSession(backendUrl, session.authAccessToken || '')
+    return
+  }
   if (!session.authClientId || !session.authRefreshToken) {
     if (session.authAccessTokenExpiresAt && session.authAccessTokenExpiresAt <= Date.now()) {
       await accounts.update(account, getLoggedOutBackendAuthState('Please sign in to this account again.'))
@@ -221,7 +251,7 @@ export const initialize = async (options: { readonly backendUrl?: string; readon
     return getCurrentState(backendUrl, completed.authErrorMessage)
   }
   try {
-    await getAccessToken({ backendUrl, refresh: 'if-needed' })
+    await (usesBackendSession(backendUrl) ? syncBackendSession(backendUrl) : getAccessToken({ backendUrl, refresh: 'if-needed' }))
     return await getCurrentState(backendUrl)
   } catch (error) {
     return getCurrentState(backendUrl, error instanceof Error ? error.message : 'Unable to refresh the account.')
@@ -267,11 +297,18 @@ export const useAccount = async (id: string): Promise<LoginResult> => {
   return getCurrentState(backendUrl)
 }
 
+const endSharedSession = async (backendUrl: string): Promise<void> => {
+  await withRefreshLock(getBackendSessionLockName(backendUrl), async () => {
+    await endBackendSession(backendUrl)
+    await accounts.replace(backendUrl, undefined)
+  })
+}
+
 export const removeAccount = async (id: string): Promise<LoginResult> => {
   const backendUrl = await getNormalizedBackendUrl()
   const registry = await accounts.read()
   if (registry.accounts.some((account) => account.id === id && account.backendUrl === backendUrl)) {
-    await accounts.remove(id)
+    await (usesBackendSession(backendUrl) ? endSharedSession(backendUrl) : accounts.remove(id))
   }
   return getCurrentState(backendUrl)
 }
